@@ -28,7 +28,19 @@ for _, name in ipairs({
 end
 
 -- Replace terrain only in this generator's reserved 4096 x 4096 world footprint.
-Terrain:FillBlock(CFrame.new(0, 256, 0), Vector3.new(4096, 1024, 4096), Enum.Material.Air)
+-- Roblox limits the size of a single Terrain operation. Clear the reserved
+-- footprint in safe 256-stud chunks instead of one oversized FillBlock.
+for x = -HALF, HALF-256, 256 do
+	for z = -HALF, HALF-256, 256 do
+		for y = -128, 384, 256 do
+			Terrain:FillBlock(
+				CFrame.new(x+128, y+128, z+128),
+				Vector3.new(256, 256, 256),
+				Enum.Material.Air
+			)
+		end
+	end
+end
 
 local root = Instance.new("Folder")
 root.Name = ROOT_NAME
