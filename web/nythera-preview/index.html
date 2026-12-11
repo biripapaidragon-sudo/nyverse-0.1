@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYVERSE | Nythera 3D World Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b20;color:#f5f0df;font:14px/1.4 system-ui, sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}#hud{position:fixed;inset:18px 18px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
+.panel{background:#101b20d9;border:1px solid #d4c29a55;border-radius:14px;padding:12px 15px;backdrop-filter:blur(8px);box-shadow:0 8px 28px #0005}
+h1{font:600 20px Georgia,serif;margin:0 0 3px;letter-spacing:.12em}small{color:#c7d4cb}
+#legend{position:fixed;right:18px;bottom:18px;width:210px}#legend b{display:block;margin-bottom:8px;color:#e6d4a9}
+#legend span{display:block;color:#d7dfd5;margin:5px 0}#controls{position:fixed;left:18px;bottom:18px;display:flex;gap:8px;flex-wrap:wrap}
+button{pointer-events:auto;border:1px solid #d4c29a77;background:#17272cdd;color:#f4ead3;padding:9px 12px;border-radius:10px;cursor:pointer}
+button:hover{background:#31545a}#hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#101b20bb;padding:7px 12px;border-radius:9px;color:#d9e4dc;white-space:nowrap}
+@media(max-width:700px){#legend{display:none}#hint{bottom:72px;font-size:11px}h1{font-size:16px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="hud"><div class="panel"><h1>NYVERSE · NYTHERA</h1><small>Highcourt & Briarwatch · primeira região explorável</small></div><div class="panel"><small>PRÉVIA 3D INTERATIVA<br>Arraste para girar · scroll para aproximar</small></div></div>
+<div id="legend" class="panel"><b>REINO DE VALENOR</b><span>◆ Castelo de Highcourt</span><span>◆ Vila de Briarwatch</span><span>◆ Rio de Nythera</span><span>◆ Ponte de Pedra</span><span>◆ Ruínas do Sino</span><span>◆ Campos e Floresta</span></div>
+<div id="controls"><button id="overview">Visão geral</button><button id="castle">Castelo</button><button id="village">Vila</button><button id="ruins">Ruínas</button></div>
+<div id="hint">Prévia de escala e composição. O mapa jogável será validado no Roblox Studio.</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb9c4);scene.fog=new THREE.Fog(0x9bb9c4,650,1750);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,3000);camera.position.set(690,680,900);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.querySelector('#view').appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,35,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=100;controls.maxDistance=1500;
+scene.add(new THREE.HemisphereLight(0xe7f3ff,0x64745c,2.0));const sun=new THREE.DirectionalLight(0xffedcf,3.0);sun.position.set(-450,850,380);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-900;sun.shadow.camera.right=900;sun.shadow.camera.top=900;sun.shadow.camera.bottom=-900;scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x71965d),hill=mat(0x668653),stone=mat(0xb6ad96),darkStone=mat(0x777d78),roof=mat(0x527f82),terracotta=mat(0xa75f47),wood=mat(0x79543a),plaster=mat(0xe0cda7),water= new THREE.MeshStandardMaterial({color:0x31a5b4,roughness:.22,metalness:.12,transparent:true,opacity:.88}),gold=mat(0xd9b66e),flowerMats=[mat(0xe9c47b),mat(0xd88e9b),mat(0xb9a2db)];
+function height(x,z){return 16+22*Math.sin(x/180)*Math.cos(z/220)+13*Math.sin((x+z)/105)+7*Math.cos(z/53)+70*Math.exp(-((x+440)**2+(z+300)**2)/150000)+45*Math.exp(-((x-500)**2+(z-400)**2)/180000)}
+function groundY(x,z){return Math.max(8,height(x,z))}
+const N=120, size=1500, verts=[],inds=[];for(let iz=0;iz<=N;iz++)for(let ix=0;ix<=N;ix++){let x=-size/2+size*ix/N,z=-size/2+size*iz/N;verts.push(x,groundY(x,z)-8,z);if(ix<N&&iz<N){let a=iz*(N+1)+ix,b=a+1,c=a+N+1,d=c+1;inds.push(a,c,b,b,c,d)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(inds);geo.computeVertexNormals();const land=new THREE.Mesh(geo,grass);land.receiveShadow=true;scene.add(land);
+function box(parent,x,y,z,sx,sy,sz,m,ry=0){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cylinder(parent,x,y,z,rt,rb,h,m,seg=10){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cone(parent,x,y,z,r,h,m,seg=8){return cylinder(parent,x,y,z,0,r,h,m,seg)}
+function path(points,r,m){let curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],p[1],p[2])));let mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,180,r,8,false),m);mesh.receiveShadow=true;scene.add(mesh);return curve}
+function ypath(x,z,offset=2){return groundY(x,z)+offset}
+const riverPts=[];for(let z=-760;z<=760;z+=30){let x=-370+Math.sin(z/190)*78+Math.sin(z/73)*17;riverPts.push([x,42,z])}path(riverPts,20,water);
+const roadPts=[[-680,0,610],[-510,0,440],[-280,0,280],[-80,0,170],[100,0,15],[280,0,-100],[315,0,-300]];path(roadPts,9,mat(0xb79a70));path([[-100,0,170],[30,0,340],[170,0,420]],5,mat(0xb79a70));
+// bridge spanning river
+const bx=-370+Math.sin(250/190)*78+Math.sin(250/73)*17;box(scene,bx,48,250,112,8,48,stone);for(const s of [-1,1])box(scene,bx+s*51,57,250,7,13,48,darkStone);
+// Castle Highcourt, positioned on raised eastern terrace
+const castle=new THREE.Group();scene.add(castle);const cx=310,cz=-300,cy=groundY(cx,cz)+15;
+box(castle,cx,cy,cz,390,22,330,darkStone);box(castle,cx,cy+13,cz,350,4,290,stone);
+function tower(x,z,scale=1){let h=82*scale,d=38*scale;cylinder(castle,x,cy+22+h/2,z,d/2,d/2,h,stone,12);cylinder(castle,x,cy+22+h+12*scale,z,d*.72,d*.72,24*scale,roof,10);cone(castle,x,cy+22+h+35*scale,z,d*.55,34*scale,roof,10);cylinder(castle,x,cy+22+h+54*scale,z,2,2,10*scale,gold,8)}
+for(const [x,z] of [[cx-170,cz-135],[cx+170,cz-135],[cx-170,cz+135],[cx+170,cz+135],[cx-170,cz],[cx+170,cz]])tower(x,z,x===cx-170||x===cx+170?1.05:.9);
+const wy=cy+60;box(castle,cx,wy,cz-135,300,75,17,stone);box(castle,cx-170,wy,cz,17,75,255,stone);box(castle,cx+170,wy,cz,17,75,255,stone);box(castle,cx-105,wy,cz+135,130,75,17,stone);box(castle,cx+105,wy,cz+135,130,75,17,stone);box(castle,cx,wy+43,cz+135,80,20,25,darkStone);
+box(castle,cx,cy+60,cz-20,125,90,105,plaster);box(castle,cx,cy+112,cz-20,132,12,112,terracotta);for(const s of [-1,1]){let r=box(castle,cx+s*33,cy+126,cz-20,78,5,120,terracotta);r.rotation.z=s*.48}
+tower(cx,cz-92,.9);box(castle,cx,cy+38,cz+34,24,42,5,wood);box(castle,cx,cy+70,cz+39,12,26,2,roof);
+// flags
+for(const [x,z] of [[cx-170,cz-135],[cx+170,cz-135],[cx,cz-92]]){cylinder(castle,x,cy+160,z,1.5,1.5,48,gold,6);box(castle,x+9,cy+173,z,18,23,2,roof)}
+// Briarwatch village
+const village=new THREE.Group();scene.add(village);const vx=-80,vz=190;
+function house(x,z,s=1,rm=terracotta){let y=groundY(x,z)+12;box(village,x,y,z,34*s,25*s,29*s,plaster);let a=box(village,x-8*s,y+17*s,z,23*s,4*s,38*s,rm);a.rotation.z=-.48;let b=box(village,x+8*s,y+17*s,z,23*s,4*s,38*s,rm);b.rotation.z=.48;box(village,x,y-5*s,z+15*s,8*s,16*s,2,wood);for(const dx of [-10,10])box(village,x+dx*s,y+1*s,z+15*s,6*s,7*s,2,mat(0x77aab0));cylinder(village,x-12*s,y+27*s,z-7*s,3*s,3*s,12*s,terracotta,6)}
+const homes=[[-190,220,1.25],[-125,310,.9],[-30,315,1], [65,255,.95],[100,150,1.05],[35,80,.9],[-95,65,1.1],[-220,95,.95],[165,340,.9]];homes.forEach((h,i)=>house(h[0],h[1],h[2],i%3===1?roof:i%3===2?wood:terracotta));
+box(village,-80,groundY(-80,190)+4,190,125,3,95,stone);cylinder(village,-50,groundY(-50,178)+14,178,10,10,22,darkStone,12);cylinder(village,-50,groundY(-50,178)+26,178,6,6,2,water,12);
+for(const [x,z,c] of [[-125,175,terracotta],[-15,215,roof]]){box(village,x,groundY(x,z)+10,z,28,18,22,wood);box(village,x,groundY(x,z)+21,z,34,3,27,c)}
+// Windmills and farm plots on western fields
+for(const [x,z] of [[-620,-70],[-700,60]]){cylinder(scene,x,groundY(x,z)+34,z,5,8,65,plaster,8);for(let i=0;i<4;i++){let ang=i*Math.PI/2;let blade=box(scene,x+Math.cos(ang)*23,groundY(x,z)+65+Math.sin(ang)*23,z,4,48,3,wood,ang);blade.rotation.z=ang}}
+for(let i=0;i<14;i++){let x=-700+(i%7)*28,z=80+Math.floor(i/7)*35;box(scene,x,groundY(x,z)+2,z,22,2,27,mat(0x8c9c55))}
+// Forest clusters with stylized layered canopies
+function tree(x,z,s=1){let y=groundY(x,z);cylinder(scene,x,y+9*s,z,2*s,3*s,18*s,wood,7);cone(scene,x,y+22*s,z,11*s,26*s,mat(0x47764e),8);cone(scene,x,y+32*s,z,8*s,20*s,mat(0x5e8b58),8)}
+let seed=481;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let i=0;i<280;i++){let x=-730+rand()*1460,z=-730+rand()*1460;if(Math.hypot(x-cx,z-cz)>245&&Math.hypot(x-vx,z-vz)>210&&Math.abs(x-(-370+Math.sin(z/190)*78))>55&&!(x>-690&&x<360&&z>-10&&z<650))tree(x,z,.65+rand()*.8)}
+for(let i=0;i<160;i++){let x=-740+rand()*1480,z=-740+rand()*1480;if(Math.hypot(x-cx,z-cz)>240&&Math.hypot(x-vx,z-vz)>200){let f=new THREE.Mesh(new THREE.SphereGeometry(2.2,7,6),flowerMats[i%3]);f.position.set(x,groundY(x,z)+2,z);scene.add(f)}}
+// Distant mountain ridges
+for(let i=0;i<22;i++){let x=-720+i*68,z=-760-(i%3)*40,h=150+rand()*160;let m=new THREE.Mesh(new THREE.ConeGeometry(65+rand()*45,h,7),mat(i%3?0x71847e:0x89948e));m.position.set(x,h/2-12,z);m.castShadow=true;scene.add(m);let cap=new THREE.Mesh(new THREE.ConeGeometry(24,h*.22,7),mat(0xd7e0d9));cap.position.set(x,h*.86,z);scene.add(cap)}
+// Bell Hill ruins, on north-west hill
+const rx=-650,rz=-570,ry=groundY(rx,rz);for(let i=0;i<4;i++)box(scene,rx+(i-1.5)*22,ry+18,rz,8,36,8,darkStone);box(scene,rx,ry+38,rz,90,9,12,stone);box(scene,rx,ry+5,rz-35,35,10,25,roof);
+// Small waterfall curtains at eastern cliffs
+for(let i=0;i<3;i++){let x=650+i*25,z=100+i*100;let w=new THREE.Mesh(new THREE.BoxGeometry(15,65,7),water);w.position.set(x,groundY(x,z)-22,z);scene.add(w)}
+// landmark labels
+function label(text,x,y,z){let c=document.createElement('canvas');c.width=512;c.height=96;let ctx=c.getContext('2d');ctx.fillStyle='#10272bdc';ctx.fillRect(0,0,512,96);ctx.strokeStyle='#d9bd7a';ctx.lineWidth=4;ctx.strokeRect(3,3,506,90);ctx.fillStyle='#fff2d5';ctx.font='bold 38px Georgia';ctx.textAlign='center';ctx.fillText(text,256,62);let tex=new THREE.CanvasTexture(c);let sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));sprite.position.set(x,y,z);sprite.scale.set(115,22,1);scene.add(sprite)}
+label('HIGHCOURT CASTLE',cx,cy+205,cz);label('BRIARWATCH',vx,groundY(vx,vz)+90,vz);label('BELL HILL RUINS',rx,ry+75,rz);
+function focus(pos,target){camera.position.set(...pos);controls.target.set(...target);controls.update()}
+document.querySelector('#overview').onclick=()=>focus([690,680,900],[0,35,0]);document.querySelector('#castle').onclick=()=>focus([cx+300,cy+230,cz+360],[cx,cy+50,cz]);document.querySelector('#village').onclick=()=>focus([vx+260,groundY(vx,vz)+190,vz+300],[vx,groundY(vx,vz)+12,vz]);document.querySelector('#ruins').onclick=()=>focus([rx+210,ry+140,rz+230],[rx,ry+15,rz]);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script></body></html>
