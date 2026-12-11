@@ -28,7 +28,7 @@ for _, name in ipairs({
 end
 
 -- Replace terrain only in this generator's reserved 4096 x 4096 world footprint.
-Terrain:FillBlock(CFrame.new(0, -80, 0), Vector3.new(4096, 512, 4096), Enum.Material.Air)
+Terrain:FillBlock(CFrame.new(0, 256, 0), Vector3.new(4096, 1024, 4096), Enum.Material.Air)
 
 local root = Instance.new("Folder")
 root.Name = ROOT_NAME
