@@ -242,8 +242,8 @@ local corners = {
     {cx-190,cz+150,"Southwest"},{cx+190,cz+150,"Southeast"},
 }
 for _, c in ipairs(corners) do tower(castle,c[1],c[2],1.12,baseY+10,roofBlue,c[3].."Tower") end
-tower(castle,cx-190,cz,"WestWatch",1,baseY+10,roofTerracotta,"WestMidTower")
-tower(castle,cx+190,cz,"EastWatch",1,baseY+10,roofTerracotta,"EastMidTower")
+tower(castle,cx-190,cz,1,baseY+10,roofTerracotta,"WestMidTower")
+tower(castle,cx+190,cz,1,baseY+10,roofTerracotta,"EastMidTower")
 
 local wallY = baseY+49
 local function wall(name,x,z,sx,sz)
@@ -288,7 +288,7 @@ block(castle,"GreatKeepBase",cx,baseY+35,cz-35,142,74,112,Enum.Material.Cobblest
 block(castle,"GreatKeepUpperHall",cx,baseY+83,cz-35,112,28,92,Enum.Material.Cobblestone,Color3.fromRGB(174,166,146))
 block(castle,"GreatKeepRoof",cx,baseY+105,cz-35,132,12,112,Enum.Material.Slate,roofTerracotta)
 for side=-1,1,2 do
-    block(castle,"KeepRoofSlope",cx+side*34,baseY+119,cz-35,76,5,120,Enum.Material.Slate,roofTerracotta,side*math.rad(28))
+    makePart(castle,"KeepRoofSlope",Vector3.new(76,5,120),CFrame.new(cx+side*34,baseY+119,cz-35)*CFrame.Angles(0,0,side*math.rad(28)),Enum.Material.Slate,roofTerracotta)
 end
 for side=-1,1,2 do
     for front=-1,1,2 do
